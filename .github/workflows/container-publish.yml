@@ -158,7 +158,7 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
-          version: v0.76.2
+          version: v0.77.0
 
       # Same scan as SARIF for the repository's Security tab
       - name: Run Trivy for code scanning
@@ -172,7 +172,7 @@ jobs:
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
           skip-setup-trivy: true
-          version: v0.76.2
+          version: v0.77.0
         env:
           TRIVY_SKIP_DB_UPDATE: 'true'
 
