@@ -28,6 +28,7 @@ Until FoundryVTT is installed, for example because the download URL is missing o
 | `FOUNDRYVTT_INSTALL_PATH` | `/usr/src/app/foundryvtt` | Where FoundryVTT is installed. Mount a volume here. |
 | `FOUNDRYVTT_DATA_PATH` | `/data/foundryvtt` | FoundryVTT's user data (worlds, systems, modules). Mount a volume here. |
 | `FOUNDRYVTT_LISTEN_PORT` | `8080` | Port FoundryVTT (or the instructions page) listens on inside the container. |
+| `FOUNDRYVTT_OPTIONS` | (none) | JSON object merged into FoundryVTT's `Config/options.json` on every start, e.g. `{"proxySSL":true,"proxyPort":443}`. Keys set here override changes made on the Setup screen; all other keys are kept. Invalid JSON stops the container. |
 
 The container runs as uid 1000. The install and data directories belong to uid 1000 and group 0, so it also runs with an arbitrary uid in group 0, as on OpenShift.
 
@@ -35,12 +36,13 @@ The container runs as uid 1000. The install and data directories belong to uid 1
 
 If FoundryVTT is served through a reverse proxy that terminates TLS (a Kubernetes ingress, Traefik, nginx, Caddy, ...), tell FoundryVTT about it. Since version 14.371 FoundryVTT rejects WebSocket connections whose origin does not match the address it thinks it is served on. The browser then shows `WebSocket connection to 'wss://.../socket.io/...' failed`, and the container logs show `Rejected socket handshake from origin ...`.
 
-Set these in `Config/options.json` in the data volume, or under **Configuration** on FoundryVTT's Setup screen, then restart the container:
+Set them with the `FOUNDRYVTT_OPTIONS` environment variable:
 
-```json
-"proxySSL": true,
-"proxyPort": 443
+```sh
+-e FOUNDRYVTT_OPTIONS='{"proxySSL":true,"proxyPort":443}'
 ```
+
+Or set `"proxySSL": true` and `"proxyPort": 443` yourself in `Config/options.json` in the data volume, or under **Configuration** on FoundryVTT's Setup screen, then restart the container.
 
 With either option set, FoundryVTT trusts the proxy's `X-Forwarded-Proto` and `Host` headers, so the proxy must pass them on (most do by default).
 

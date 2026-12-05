@@ -37,6 +37,31 @@ install_foundryvtt () {
   rm -f "$zip"
 }
 
+## apply_foundryvtt_options merges the JSON object in $FOUNDRYVTT_OPTIONS into
+## FoundryVTT's options.json, e.g. {"proxySSL":true,"proxyPort":443}. FoundryVTT
+## reads most of these only from that file, so they are applied on every start.
+apply_foundryvtt_options () {
+  if [ -z "$FOUNDRYVTT_OPTIONS" ]; then
+    return
+  fi
+  mkdir -p "${FOUNDRYVTT_DATA_PATH}/Config"
+  # Write to a temporary file first, so a failure never leaves a broken options.json
+  if ! node -e '
+    const fs = require("fs"), file = process.argv[1];
+    const options = JSON.parse(process.env.FOUNDRYVTT_OPTIONS);
+    if (options === null || typeof options !== "object" || Array.isArray(options)) {
+      throw new Error("FOUNDRYVTT_OPTIONS must be a JSON object");
+    }
+    const current = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+    fs.writeFileSync(file + ".tmp", JSON.stringify({ ...current, ...options }, null, 2));
+    fs.renameSync(file + ".tmp", file);
+    console.log("Applied FOUNDRYVTT_OPTIONS to " + file + ": " + Object.keys(options).join(", "));
+  ' "${FOUNDRYVTT_DATA_PATH}/Config/options.json"; then
+    echo "ERROR: Unable to apply \$FOUNDRYVTT_OPTIONS. It must be a JSON object, e.g. {\"proxySSL\":true,\"proxyPort\":443}."
+    exit 1
+  fi
+}
+
 start_foundryvtt () {
   echo "-------------------"
   echo "Starting FoundryVTT"
@@ -70,6 +95,7 @@ main () {
     exec darkhttpd /usr/src/app/foundry-instructions/ --port "$FOUNDRYVTT_LISTEN_PORT"
   fi
   echo "FoundryVTT found in ${FOUNDRYVTT_INSTALL_PATH}"
+  apply_foundryvtt_options
   start_foundryvtt
 }
 
