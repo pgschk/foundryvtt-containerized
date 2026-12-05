@@ -31,6 +31,19 @@ Until FoundryVTT is installed, for example because the download URL is missing o
 
 The container runs as uid 1000. The install and data directories belong to uid 1000 and group 0, so it also runs with an arbitrary uid in group 0, as on OpenShift.
 
+## Running behind a reverse proxy
+
+If FoundryVTT is served through a reverse proxy that terminates TLS (a Kubernetes ingress, Traefik, nginx, Caddy, ...), tell FoundryVTT about it. Since version 14.371 FoundryVTT rejects WebSocket connections whose origin does not match the address it thinks it is served on. The browser then shows `WebSocket connection to 'wss://.../socket.io/...' failed`, and the container logs show `Rejected socket handshake from origin ...`.
+
+Set these in `Config/options.json` in the data volume, or under **Configuration** on FoundryVTT's Setup screen, then restart the container:
+
+```json
+"proxySSL": true,
+"proxyPort": 443
+```
+
+With either option set, FoundryVTT trusts the proxy's `X-Forwarded-Proto` and `Host` headers, so the proxy must pass them on (most do by default).
+
 ## Obtaining the TIMED DOWNLOAD URL
 
 1. Make sure you have purchased a valid FoundryVTT license at https://foundryvtt.com/purchase/.
