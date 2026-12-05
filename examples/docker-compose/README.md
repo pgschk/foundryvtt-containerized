@@ -6,14 +6,14 @@
 2. Log into your FoundryVTT.com account.
 3. Visit https://foundryvtt.com/me/licenses.
 4. On this page, set "Operating System" to "Linux/NodeJS"
-5. Click the "TIMED URL" button. This copies a timed download URL to your clipoard.
+5. Click the "TIMED URL" button. This copies a timed download URL to your clipboard.
 6. Paste this URL as environment variable `FOUNDRYVTT_DOWNLOAD_URL` and start your container (see examples below)
 
 ![FoundryVTT Download Page](../docs/download-page.png "FoundryVTT Download Page")
 
 ## Configuring the TIMED DOWNLOAD URL
 
-Edit  [.env](./.env) and set your timed download URL for FoundryVTT.
+Edit [.env](./.env) and set your timed download URL for FoundryVTT.
 
 ## Starting FoundryVTT containerized
 
