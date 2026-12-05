@@ -14,13 +14,17 @@ In order to start this container for the first time, you need to provide a timed
 This container provides the necessary [Node.js](https://nodejs.org/) environment for FoundryVTT, based on [Alpine Linux](https://alpinelinux.org/) and its Node.js package, for `linux/amd64` and `linux/arm64`. You will need to provide a valid timed download URL for FoundryVTT through the environment variable
 `FOUNDRYVTT_DOWNLOAD_URL` as described in the examples when you first start the container. This will cause it to download FoundryVTT from that URL and store it. On subsequent launches you can remove this environment variable, or leave it, it does not cause problems.
 
+## Updating FoundryVTT
+
+Minor updates can usually be installed from FoundryVTT's Setup screen. Some updates show "Manual Installation Required" instead, for example new generations or builds that update FoundryVTT's dependencies. To install those, set `FOUNDRYVTT_DOWNLOAD_URL` to a new timed download URL for the new version and restart the container. Whenever the URL differs from the one the current installation came from, the container downloads it and replaces the installation. The old installation is only removed once the download has succeeded. Your user data is not touched, but back it up before major updates anyway.
+
 Until FoundryVTT is installed, for example because the download URL is missing or has expired, the container serves a page with these instructions on the same port.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `FOUNDRYVTT_DOWNLOAD_URL` | (none) | Timed download URL, only needed until FoundryVTT is installed. It is never printed to the logs. |
+| `FOUNDRYVTT_DOWNLOAD_URL` | (none) | Timed download URL. FoundryVTT is (re)installed from it whenever it changes. It is never printed to the logs. |
 | `FOUNDRYVTT_INSTALL_PATH` | `/usr/src/app/foundryvtt` | Where FoundryVTT is installed. Mount a volume here. |
 | `FOUNDRYVTT_DATA_PATH` | `/data/foundryvtt` | FoundryVTT's user data (worlds, systems, modules). Mount a volume here. |
 | `FOUNDRYVTT_LISTEN_PORT` | `8080` | Port FoundryVTT (or the instructions page) listens on inside the container. |
