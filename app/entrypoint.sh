@@ -7,37 +7,33 @@ FOUNDRYVTT_INSTALL_PATH=${FOUNDRYVTT_INSTALL_PATH:=/usr/src/app/foundryvtt}
 
 echo "THIS CONTAINERIZATION PROJECT IS NOT AFFILIATED WITH FoundryVTT.com and DOES NOT CONTAIN FoundryVTT ITSELF!"
 
-## check_foundryvtt_installation will look for main.js in $FOUNDRYVTT_INSTALL_PATH.
-check_foundryvtt_installation () {
-  if [ ! -d "$FOUNDRYVTT_INSTALL_PATH" ]; then
-    echo "WARNING: ${FOUNDRYVTT_INSTALL_PATH} does not exist. Creating directory, but the installation will most likely not be persisted."
-    echo "Set \$FOUNDRYVTT_INSTALL_PATH to a directory that is a mounted volume."
-    mkdir -p "$FOUNDRYVTT_INSTALL_PATH"
-  fi
-
-  if [ -f "${FOUNDRYVTT_INSTALL_PATH}/main.js" ]; then
-    echo "FoundryVTT found in ${FOUNDRYVTT_INSTALL_PATH}"
-    return 0
-  else
-    return 1
-  fi
+## Hash of the download URL of the current installation. Only the hash is
+## stored, because the URL is tied to a license.
+URL_HASH_FILE="${FOUNDRYVTT_INSTALL_PATH}/.foundryvtt-containerized-url.sha256"
+url_hash () {
+  printf '%s' "$FOUNDRYVTT_DOWNLOAD_URL" | sha256sum | cut -d' ' -f1
 }
 
 ## install_foundryvtt will install FoundryVTT from a timed download URL
 ## obtained from FoundryVTT.com and provided through ENV $FOUNDRYVTT_DOWNLOAD_URL.
+## An existing installation is only replaced once the new download is complete.
 ## The URL is tied to a license, so it is never printed.
 install_foundryvtt () {
-  if [ -z "$FOUNDRYVTT_DOWNLOAD_URL" ]; then
-    return
-  fi
   echo "Installing FoundryVTT from the timed download URL..."
   zip=$(mktemp)
-  if ! wget -q -O "$zip" "$FOUNDRYVTT_DOWNLOAD_URL"; then
-    echo "ERROR: Unable to download FoundryVTT!"
+  if ! wget -q -O "$zip" "$FOUNDRYVTT_DOWNLOAD_URL" || ! unzip -tq "$zip" > /dev/null 2>&1; then
+    echo "ERROR: Unable to download FoundryVTT! Keeping the existing installation, if any."
     rm -f "$zip"
     return
   fi
-  unzip -o -q "$zip" -d "$FOUNDRYVTT_INSTALL_PATH"
+  # Only wipe a directory that holds FoundryVTT, never an arbitrary one
+  if [ -f "${FOUNDRYVTT_INSTALL_PATH}/main.js" ]; then
+    echo "Removing the previous FoundryVTT installation..."
+    find "$FOUNDRYVTT_INSTALL_PATH" -mindepth 1 -delete
+  fi
+  if unzip -o -q "$zip" -d "$FOUNDRYVTT_INSTALL_PATH"; then
+    url_hash > "$URL_HASH_FILE"
+  fi
   rm -f "$zip"
 }
 
@@ -56,14 +52,24 @@ main () {
     mkdir -p "$FOUNDRYVTT_DATA_PATH"
   fi
 
-  if ! check_foundryvtt_installation; then
-    install_foundryvtt
-    if ! check_foundryvtt_installation; then
-      # Installation did not succeed, display instructions website instead.
-      echo "ERROR: FoundryVTT installation failed! Starting webserver to provide instructions."
-      exec darkhttpd /usr/src/app/foundry-instructions/ --port "$FOUNDRYVTT_LISTEN_PORT"
-    fi
+  if [ ! -d "$FOUNDRYVTT_INSTALL_PATH" ]; then
+    echo "WARNING: ${FOUNDRYVTT_INSTALL_PATH} does not exist. Creating directory, but the installation will most likely not be persisted."
+    echo "Set \$FOUNDRYVTT_INSTALL_PATH to a directory that is a mounted volume."
+    mkdir -p "$FOUNDRYVTT_INSTALL_PATH"
   fi
+
+  ## (Re)install when a download URL is set that was not installed yet,
+  ## e.g. for updates FoundryVTT can not install itself.
+  if [ -n "$FOUNDRYVTT_DOWNLOAD_URL" ] && [ "$(url_hash)" != "$(cat "$URL_HASH_FILE" 2>/dev/null)" ]; then
+    install_foundryvtt
+  fi
+
+  if [ ! -f "${FOUNDRYVTT_INSTALL_PATH}/main.js" ]; then
+    # Installation did not succeed, display instructions website instead.
+    echo "ERROR: FoundryVTT installation failed! Starting webserver to provide instructions."
+    exec darkhttpd /usr/src/app/foundry-instructions/ --port "$FOUNDRYVTT_LISTEN_PORT"
+  fi
+  echo "FoundryVTT found in ${FOUNDRYVTT_INSTALL_PATH}"
   start_foundryvtt
 }
 
