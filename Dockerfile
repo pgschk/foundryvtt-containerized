@@ -1,4 +1,4 @@
-# Digest is kept up to date by Renovate. Alpine 3.24 ships Node.js 24.
+# Digest is kept up to date by Renovate. Alpine 3.25 ships Node.js 26.
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Node.js from Alpine's packages: no npm, yarn or corepack in the image.
