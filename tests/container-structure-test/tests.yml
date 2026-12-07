@@ -1,10 +1,10 @@
 schemaVersion: 2.0.0
 commandTests:
-  - name: "nodejs in version 24 installed"
+  - name: "nodejs in version 26 installed"
     command: "node"
     args: ["-v"]
     expectedOutput:
-    - "v24"
+    - "v26"
   - name: "darkhttpd in version 1.17 installed"
     command: "darkhttpd"
     args: ["--help"]
