@@ -1,5 +1,5 @@
 # Digest is kept up to date by Renovate. Alpine 3.25 ships Node.js 26.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Node.js from Alpine's packages: no npm, yarn or corepack in the image.
 # tini runs as PID 1 and passes signals on, so containers stop cleanly.
